@@ -266,7 +266,7 @@
     <div class="panel" style="max-width:430px;display:grid;gap:9px;border-color:#fff;">
       <h2 style="font-size:1.05rem;text-align:center;color:#fde68a;">👑 لوحة إدارة المالك والاشتراكات</h2>
       <div id="ownerLoginBox" style="display:grid;gap:8px;">
-        <input id="inOwnerPin" type="password" placeholder="أدخل رمز المالك (PIN)" />
+        <input id="inOwnerPin" type="text" autocomplete="off" placeholder="أدخل رمز المالك (PIN)" />
         <button id="btnOwnerLogin" class="ctrl primary">🔓 دخول المالك</button>
       </div>
       <div id="ownerDashBox" style="display:none;gap:8px;">
@@ -284,7 +284,7 @@
         <button id="btnShareWaCode" class="ctrl">📤 إرسال الكود للعميل عبر واتساب</button>
         <hr style="border:none;border-top:1px solid rgba(255,255,255,0.2);margin:4px 0;" />
         <label style="margin:0;">🎙️ مفتاح Gemini للصوت البشري (للمالك):</label>
-        <input id="inApiKey" type="password" placeholder="الصق مفتاح Gemini هنا (AQ.Ab8RN...)" />
+        <input id="inApiKey" type="text" autocomplete="off" placeholder="الصق مفتاح Gemini هنا (AQ.Ab8RN...)" />
         <label style="margin:0;">🎥 مفتاح Pixabay للفيديوهات الحية:</label>
         <input id="inPixabayKey" type="text" value="59198738-794a9d647805ed42ccfc174cb" />
         <button class="ctrl" id="btnSaveKey">💾 حفظ المفاتيح وتجهيز الصوت البشري</button>
@@ -801,7 +801,12 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(body)
             });
-            if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
+            if (!res.ok) {
+              let msg = 'HTTP ' + res.status;
+              try { const ej = await res.json(); if (ej?.error?.message) msg += ': ' + ej.error.message.slice(0, 70); } catch (e) {}
+              lastErr = msg;
+              continue;
+            }
             const data = await res.json();
             const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
             if (!part) { lastErr = 'No audio'; continue; }
@@ -824,6 +829,7 @@
         const lines = buildVoiceLines();
         statusBox.textContent = '🎙️ جاري تجهيز الصوت البشري الاستوديو (6 مشاهد)... انتظر قليلاً.';
         let okCount = 0;
+        let firstErr = '';
         for (let i = 0; i < lines.length; i++) {
           try {
             studioBuffers[i] = await generateGeminiTTSLine(lines[i], adData.voice, key);
@@ -831,13 +837,14 @@
             statusBox.textContent = `🎙️ تم تجهيز صوت المشهد ${okCount} من 6 بجودة الاستوديو...`;
           } catch (e) {
             studioBuffers[i] = null;
+            if (!firstErr) firstErr = e.message || 'خطأ غير معروف';
           }
         }
         if (okCount > 0) {
           statusBox.innerHTML = `✅ تم تجهيز <strong>${okCount} مشاهد بصوت بشري استوديو (${adData.voice})</strong>!`;
           return true;
         }
-        statusBox.innerHTML = '⚠️ تعذر الاتصال بصوت Gemini؛ تم تفعيل النطق العربي الاحتياطي.';
+        statusBox.innerHTML = `⚠️ تعذر صوت Gemini (${firstErr})؛ تم تفعيل النطق العربي الاحتياطي.`;
         return false;
       }
 
