@@ -237,7 +237,52 @@
 <body>
   <div class="panel header">
     <h1>🎬 استوديو الإعلانات السينمائي Pro</h1>
-    <p>فيديو متحرك 3D بالكامل • أشعة ضوئية وموجات صوتية حيّة • صوت بشري فخم وموسيقى إعلانية</p>
+    <p>فيديو حيّ وتصوير سينمائي • صوت بشري فخم وموسيقى إعلانية • جاهز للنشر التجاري</p>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap;">
+      <span id="subBadge" style="font-size:0.74rem;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.5);background:rgba(245,158,11,0.22);color:#fde68a;">🔒 وضع التجربة المجانية (تفعيل الاشتراك)</span>
+      <button id="btnOpenSub" class="pill-btn" style="padding:5px 11px;font-size:0.74rem;">🔑 تفعيل الاشتراك</button>
+      <button id="btnOpenOwner" class="pill-btn" style="padding:5px 11px;font-size:0.74rem;">👑 المالك</button>
+    </div>
+  </div>
+
+  <!-- Subscription Modal -->
+  <div id="subModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);padding:16px;align-items:center;justify-content:center;">
+    <div class="panel" style="max-width:420px;display:grid;gap:9px;border-color:#fff;">
+      <h2 style="font-size:1.05rem;text-align:center;color:#fde68a;">🔑 تفعيل اشتراك استوديو الإعلانات Pro</h2>
+      <p style="font-size:0.78rem;color:#e2e8f0;text-align:center;line-height:1.5;">افتح توليد الفيديوهات الحية (دقيقتين و3 دقائق)، التحميل المباشر بدون حدود، والأصوات البشرية الاستوديو.</p>
+      <input id="inSubCode" type="text" placeholder="أدخل كود الاشتراك (مثال: AD30-XXXXXX)" style="text-align:center;font-weight:800;letter-spacing:1px;" />
+      <button id="btnActivateSub" class="ctrl primary">✅ تفعيل الاشتراك الآن</button>
+      <a href="https://wa.me/967735756228?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%81%D9%8A%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%A7%D8%B3%D8%AA%D9%88%D8%AF%D9%8A%D9%88%20%D8%A7%D9%84%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20Pro" target="_blank" style="text-decoration:none;text-align:center;padding:10px;border-radius:12px;border:1.5px solid #fde68a;color:#fde68a;font-weight:800;font-size:0.82rem;">💬 اطلب كود اشتراك عبر واتساب (735756228)</a>
+      <button id="btnCloseSub" class="ctrl">إغلاق</button>
+      <div id="subMsg" style="font-size:0.76rem;text-align:center;color:#fde68a;"></div>
+    </div>
+  </div>
+
+  <!-- Owner Modal -->
+  <div id="ownerModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,0.9);backdrop-filter:blur(8px);padding:16px;align-items:center;justify-content:center;">
+    <div class="panel" style="max-width:430px;display:grid;gap:9px;border-color:#fff;">
+      <h2 style="font-size:1.05rem;text-align:center;color:#fde68a;">👑 لوحة إدارة المالك والاشتراكات</h2>
+      <div id="ownerLoginBox" style="display:grid;gap:8px;">
+        <input id="inOwnerPin" type="password" placeholder="أدخل رمز المالك (PIN)" />
+        <button id="btnOwnerLogin" class="ctrl primary">🔓 دخول المالك</button>
+      </div>
+      <div id="ownerDashBox" style="display:none;gap:8px;">
+        <p style="font-size:0.76rem;color:#cbd5e1;">توليد كود اشتراك يعمل على أي هاتف مشترك تلقائياً:</p>
+        <div class="two-col">
+          <input id="inClientName" type="text" placeholder="اسم العميل" />
+          <select id="inPlanDays">
+            <option value="30">اشتراك شهري (30 يوم)</option>
+            <option value="90">اشتراك 3 أشهر (90 يوم)</option>
+            <option value="365">اشتراك سنوي (365 يوم)</option>
+          </select>
+        </div>
+        <button id="btnGenCode" class="ctrl primary">✨ توليد كود اشتراك جديد</button>
+        <input id="outGenCode" type="text" readonly placeholder="سيظهر كود الاشتراك هنا..." style="text-align:center;font-weight:900;color:#fde68a;" />
+        <button id="btnShareWaCode" class="ctrl">📤 إرسال الكود للعميل عبر واتساب</button>
+      </div>
+      <button id="btnCloseOwner" class="ctrl">إغلاق</button>
+      <div id="ownerMsg" style="font-size:0.76rem;text-align:center;color:#fde68a;"></div>
+    </div>
   </div>
 
   <div class="panel">
@@ -1485,7 +1530,119 @@
         }
       });
 
+      // --- Subscription & Owner Activation System ---
+      const OWNER_PIN = 'A@000555305';
+      const SALT = 'YEMEN_AD_PRO_2026_ALI';
+      const subBadge = document.getElementById('subBadge');
+      const subModal = document.getElementById('subModal');
+      const ownerModal = document.getElementById('ownerModal');
+      const inSubCode = document.getElementById('inSubCode');
+      const subMsg = document.getElementById('subMsg');
+      const ownerMsg = document.getElementById('ownerMsg');
+      const ownerLoginBox = document.getElementById('ownerLoginBox');
+      const ownerDashBox = document.getElementById('ownerDashBox');
+
+      function computeSig(prefix, rand) {
+        const str = prefix + '-' + rand + '-' + SALT;
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36).toUpperCase().slice(0, 4).padStart(4, 'X');
+      }
+
+      function verifySubCode(code) {
+        const c = String(code || '').trim().toUpperCase();
+        if (c === OWNER_PIN.toUpperCase()) return { valid: true, days: 3650, owner: true };
+        const m = c.match(/^AD(30|90|365)-([A-Z0-9]{4})([A-Z0-9]{4})$/);
+        if (!m) return { valid: false };
+        const days = Number(m[1]);
+        const rand = m[2];
+        const sig = m[3];
+        if (computeSig('AD' + days, rand) === sig) return { valid: true, days };
+        return { valid: false };
+      }
+
+      function isSubscribed() {
+        if (safeStorageGet('yemen_ad_owner_unlocked') === '1') return true;
+        const exp = Number(safeStorageGet('yemen_ad_sub_exp') || 0);
+        return exp > Date.now();
+      }
+
+      function refreshSubUI() {
+        if (safeStorageGet('yemen_ad_owner_unlocked') === '1') {
+          subBadge.textContent = '👑 حساب المالك (مفعّل بالكامل)';
+          return;
+        }
+        const exp = Number(safeStorageGet('yemen_ad_sub_exp') || 0);
+        if (exp > Date.now()) {
+          const daysLeft = Math.ceil((exp - Date.now()) / 86400000);
+          subBadge.textContent = `✅ اشتراك نشط (${daysLeft} يوم متبقي)`;
+        } else {
+          subBadge.textContent = '🔒 وضع التجربة المجانية (تفعيل الاشتراك)';
+        }
+      }
+      refreshSubUI();
+
+      document.getElementById('btnOpenSub').addEventListener('click', () => { subModal.style.display = 'flex'; });
+      document.getElementById('btnCloseSub').addEventListener('click', () => { subModal.style.display = 'none'; });
+      document.getElementById('btnOpenOwner').addEventListener('click', () => { ownerModal.style.display = 'flex'; });
+      document.getElementById('btnCloseOwner').addEventListener('click', () => { ownerModal.style.display = 'none'; });
+
+      document.getElementById('btnActivateSub').addEventListener('click', () => {
+        const res = verifySubCode(inSubCode.value);
+        if (!res.valid) {
+          subMsg.textContent = '❌ كود الاشتراك غير صحيح؛ تواصل مع الإدارة عبر الواتساب للحصول على كود صالح.';
+          return;
+        }
+        if (res.owner) {
+          safeStorageSet('yemen_ad_owner_unlocked', '1');
+        } else {
+          const exp = Date.now() + res.days * 86400000;
+          safeStorageSet('yemen_ad_sub_exp', String(exp));
+        }
+        refreshSubUI();
+        subMsg.textContent = `✅ تم تفعيل اشتراكك بنجاح لمدة ${res.days} يوماً!`;
+        setTimeout(() => { subModal.style.display = 'none'; }, 1200);
+      });
+
+      document.getElementById('btnOwnerLogin').addEventListener('click', () => {
+        const pin = document.getElementById('inOwnerPin').value.trim();
+        if (pin === OWNER_PIN) {
+          safeStorageSet('yemen_ad_owner_unlocked', '1');
+          refreshSubUI();
+          ownerLoginBox.style.display = 'none';
+          ownerDashBox.style.display = 'grid';
+          ownerMsg.textContent = '✅ أهلاً بك يا علي! تم تفعيل صلاحيات المالك.';
+        } else {
+          ownerMsg.textContent = '❌ رمز المالك غير صحيح.';
+        }
+      });
+
+      document.getElementById('btnGenCode').addEventListener('click', () => {
+        const days = document.getElementById('inPlanDays').value;
+        const rand = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, 'X').slice(2, 6).padEnd(4, '7');
+        const sig = computeSig('AD' + days, rand);
+        const code = `AD${days}-${rand}${sig}`;
+        document.getElementById('outGenCode').value = code;
+        ownerMsg.textContent = `✅ تم توليد كود صالح لمدة ${days} يوم: ${code}`;
+      });
+
+      document.getElementById('btnShareWaCode').addEventListener('click', () => {
+        const code = document.getElementById('outGenCode').value.trim();
+        const name = document.getElementById('inClientName').value.trim() || 'عميلنا العزيز';
+        if (!code) { ownerMsg.textContent = 'ولّد كوداً أولاً ثم اضغط إرسال.'; return; }
+        const txt = encodeURIComponent(`أهلاً ${name}، كود تفعيل اشتراكك في استوديو الإعلانات Pro هو: ${code}`);
+        window.open(`https://wa.me/?text=${txt}`, '_blank');
+      });
+
       btnRecord.addEventListener('click', () => {
+        if (!isSubscribed()) {
+          subModal.style.display = 'flex';
+          subMsg.textContent = '🔒 تحميل وحفظ الفيديو متاح للمشتركين؛ أدخل كود الاشتراك أو اطلبه عبر الواتساب.';
+          return;
+        }
         if (isRecording) return;
         if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
           statusBox.innerHTML = 'افتح الملف في متصفح <strong>Chrome</strong> على هاتفك لتحميل الفيديو بالصوت مباشرة.';
