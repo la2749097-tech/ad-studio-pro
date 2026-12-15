@@ -1,0 +1,19 @@
+{
+  "name": "استوديو الإعلانات السينمائي Pro",
+  "short_name": "صانع الإعلانات",
+  "description": "استوديو صناعة الفيديوهات الإعلانية السينمائية بالصوت البشري والموسيقى",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "icons": [
+    {
+      "src": "ad_studio_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050811" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="ad_studio_icon_512.png" />
+  <title>استوديو الإعلانات السينمائي Pro — فيديو متحرك 3D</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(15, 23, 42, 0.92);
+      --gold: #f59e0b;
+      --gold-soft: #fde68a;
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #050811 72%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 12px 32px;
+      gap: 10px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1.5px solid rgba(255, 255, 255, 0.62);
+      border-radius: 18px;
+      padding: 13px;
+      box-shadow: 0 0 26px rgba(255, 255, 255, 0.14);
+    }
+    .header { text-align: center; }
+    .header h1 { font-size: 1.1rem; font-weight: 900; color: #fff; margin-bottom: 4px; }
+    .header p { font-size: 0.77rem; color: var(--gold-soft); line-height: 1.45; }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pill-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      color: #cbd5e1;
+      padding: 8px;
+      border-radius: 11px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      border-color: #ffffff;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.4), rgba(255, 255, 255, 0.16));
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    label {
+      font-size: 0.73rem;
+      font-weight: 800;
+      color: var(--gold-soft);
+      display: block;
+      margin-bottom: 3px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1.2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(2, 6, 23, 0.88);
+      color: #fff;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 82px; line-height: 1.45; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .studio-drawer {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(253, 230, 138, 0.42);
+      border-radius: 13px;
+      padding: 10px;
+      margin-top: 4px;
+    }
+    .studio-drawer summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fde68a;
+      list-style: none;
+    }
+    .studio-drawer summary::-webkit-details-marker { display: none; }
+    .drawer-body { margin-top: 8px; display: grid; gap: 7px; }
+    .hint-text { font-size: 0.7rem; color: #cbd5e1; line-height: 1.45; }
+
+    .stage-wrap {
+      width: 100%;
+      max-width: 350px;
+      aspect-ratio: 9 / 16;
+      border-radius: 24px;
+      padding: 4px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.96), rgba(245,158,11,0.9), rgba(255,255,255,0.92));
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.32), 0 0 24px rgba(255, 255, 255, 0.24);
+      position: relative;
+      overflow: hidden;
+    }
+    .stage-wrap.cinema-full {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      max-width: none;
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      padding: 0;
+      background: #050811;
+    }
+    .stage-wrap.cinema-full canvas { border-radius: 0; object-fit: contain; }
+    .cinema-close {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10000;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #fff;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: none;
+      cursor: pointer;
+    }
+    .cinema-close.active { display: block; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 20px;
+      background: #050811;
+    }
+    .rec-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(220, 38, 38, 0.94);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 0.85s infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    .time-row {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--gold-soft);
+      font-weight: 700;
+    }
+    .progress-bar {
+      width: 100%;
+      max-width: 480px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffffff, #f59e0b); }
+
+    .controls {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    button.ctrl {
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 11px 10px;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.primary {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      color: #070b14;
+      border-color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 900;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+    }
+    button.secondary-glow {
+      grid-column: span 2;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: #fde68a;
+      color: #fde68a;
+      font-weight: 800;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-box {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      color: var(--gold-soft);
+      text-align: center;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel header">
+    <h1>🎬 استوديو الإعلانات السينمائي Pro</h1>
+    <p>فيديو متحرك 3D بالكامل • أشعة ضوئية وموجات صوتية حيّة • صوت بشري فخم وموسيقى إعلانية</p>
+  </div>
+
+  <div class="panel">
+    <div class="preset-row">
+      <button class="pill-btn active" data-tpl="solar">☀️ طاقة شمسية</button>
+      <button class="pill-btn" data-tpl="shop">🛒 متجر / عروض</button>
+      <button class="pill-btn" data-tpl="app">📱 تطبيق / منصة</button>
+      <button class="pill-btn" data-tpl="service">🛠️ خدمات وصيانة</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="two-col">
+        <div>
+          <label>اسم المشروع / المحل</label>
+          <input id="inBrand" type="text" value="طاقتي الذكية" />
+        </div>
+        <div>
+          <label>الرمز / الإيموجي</label>
+          <input id="inIcon" type="text" value="⚡" />
+        </div>
+      </div>
+
+      <div>
+        <label>موضوع الإعلان (اكتب فكرتك ليصوغها الذكاء الاصطناعي أو عدّل يدوياً)</label>
+        <input id="inHook" type="text" value="وداعاً لتخمين الألواح والبطاريات في اليمن!" />
+      </div>
+
+      <div class="two-col">
+        <button class="ctrl secondary-glow" id="btnLiveVids" style="grid-column:span 1;">🎥 جلب فيديوهات حية</button>
+        <button class="ctrl secondary-glow" id="btnAiWrite" style="grid-column:span 1;">🤖 تأليف السيناريو</button>
+      </div>
+      <button class="ctrl secondary-glow" id="btnAiScenes">🎨 توليد مشاهد واقعية بالذكاء الاصطناعي</button>
+
+      <div>
+        <label>المميزات والفقرات (كل سطر يظهر في مشاهد الفيديو، حتى 6 نقاط)</label>
+        <textarea id="inFeatures">احسب منظومتك الشمسية بدقة هندسية في ثوانٍ
+تحويل فوري للأسعار بـ 4 عملات يمنية حقيقية
+مهندس ذكاء اصطناعي يرد عليك بالصوت والكتابة
+إصدار عرض سعر رسمي PDF باسم مشروعك بضغطة زر
+دليل فنيين معتمدين وحاسبة كفاءة البطاريات
+جرّب المنصة مجاناً الآن وشاركها مع عملائك</textarea>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label>العرض الخاص / الضمان</label>
+          <input id="inOffer" type="text" value="مجاني بالكامل مع دعم فوري 24 ساعة" />
+        </div>
+        <div>
+          <label>رقم التواصل / واتساب</label>
+          <input id="inPhone" type="text" value="735756228" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label>الرابط أو العنوان</label>
+          <input id="inLink" type="text" value="yemen-smart-solar.vercel.app" />
+        </div>
+        <div>
+          <label>مدة الفيديو الإعلاني</label>
+          <select id="inDuration">
+            <option value="30">⏱️ 30 ثانية (سريع)</option>
+            <option value="60">⏱️ دقيقة واحدة (60 ثانية)</option>
+            <option value="120" selected>⏱️ دقيقتان (120 ثانية)</option>
+            <option value="180">⏱️ 3 دقائق (180 ثانية)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label>المعلق الصوتي (رجالي / نسائي)</label>
+          <select id="inVoice">
+            <option value="Orus" selected>🎙️ رجالي فخم وقوي (Orus)</option>
+            <option value="Charon">🎙️ رجالي عميق وهادئ (Charon)</option>
+            <option value="Puck">🎙️ شبابي حماسي (Puck)</option>
+            <option value="Aoede">🎙️ نسائي عذب وأنيق (Aoede)</option>
+            <option value="Kore">🎙️ نسائي واضح وحيوي (Kore)</option>
+          </select>
+        </div>
+        <div>
+          <label>نوع الموسيقى الإعلانية</label>
+          <select id="inMusicStyle">
+            <option value="epic" selected>🔥 إعلانات حماسية فخمة</option>
+            <option value="luxury">👑 شركات فاخرة وهادئة</option>
+            <option value="modern">⚡ تقنية عصرية سريعة</option>
+            <option value="none">🔇 بدون موسيقى (صوت فقط)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label>المظهر والألوان</label>
+          <select id="inTheme">
+            <option value="gold" selected>🌙 ذهبي سينمائي بإطار أبيض</option>
+            <option value="light">☀️ نهاري ساطع مشرق</option>
+            <option value="blue">💎 أزرق تقني حديث</option>
+          </select>
+        </div>
+        <div>
+          <label>خلفية فيديو/صور من جهازك (اختياري)</label>
+          <input id="inMedia" type="file" accept="video/*,image/*" multiple />
+        </div>
+      </div>
+
+      <details class="studio-drawer" id="keyDrawer">
+        <summary>🎙️ تفعيل الصوت البشري الحقيقي بدون تأتأة (Gemini Studio Voice)</summary>
+        <div class="drawer-body">
+          <p class="hint-text">للحصول على صوت بشري حقيقي فخم (رجالي أو نسائي) خالٍ من التأتأة ومدمج داخل ملف الفيديو المحمّل، الصق مفتاح Gemini API هنا (يحفظ تلقائياً في جهازك):</p>
+          <input id="inApiKey" type="password" placeholder="مفتاح Gemini للصوت البشري (AQ.Ab8RN...)" />
+          <label style="margin-top:4px;">مفتاح Pixabay للفيديوهات الحية (مفعّل تلقائياً):</label>
+          <input id="inPixabayKey" type="text" value="59198738-794a9d647805ed42ccfc174cb" />
+          <button class="ctrl" id="btnSaveKey">💾 حفظ المفاتيح وتجهيز الصوت البشري</button>
+        </div>
+      </details>
+
+      <button class="ctrl primary" id="btnApplyAd" style="margin-top:4px;">✨ توليد الفيديو السينمائي المتحرك الآن</button>
+    </div>
+  </div>
+
+  <button class="cinema-close" id="btnCloseCinema">✕ خروج</button>
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="adCanvas" width="720" height="1280"></canvas>
+    <div class="rec-badge" id="recBadge"><span class="rec-dot"></span> جاري التسجيل <span id="recTimer">120s</span></div>
+  </div>
+
+  <div class="time-row">
+    <span id="timeElapsed">00:00</span>
+    <span id="sceneLabel">المشهد 1 / 6</span>
+    <span id="timeTotal">02:00</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="controls">
+    <button class="ctrl primary" id="btnRecord">🎬 تسجيل وتحميل الفيديو السينمائي (02:00)</button>
+    <button class="ctrl" id="btnPlayPause">⏸️ إيقاف مؤقت</button>
+    <button class="ctrl" id="btnRestart">🔄 إعادة من البداية</button>
+    <button class="ctrl" id="btnSound">🔊 الموسيقى: شغالة</button>
+    <button class="ctrl" id="btnNarrate">🗣️ الصوت البشري: شغال</button>
+    <button class="ctrl" id="btnFullscreen" style="grid-column: span 2;">⛶ ملء الشاشة</button>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    الفيديو يعمل الآن بحركة سينمائية مستمرة 3D! يمكنك أيضاً إضافة فيديو أو صور من هاتفك في خانة الخلفية.
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('adCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 720, H = 1280;
+
+      const inBrand = document.getElementById('inBrand');
+      const inIcon = document.getElementById('inIcon');
+      const inHook = document.getElementById('inHook');
+      const inFeatures = document.getElementById('inFeatures');
+      const inOffer = document.getElementById('inOffer');
+      const inPhone = document.getElementById('inPhone');
+      const inLink = document.getElementById('inLink');
+      const inDuration = document.getElementById('inDuration');
+      const inVoice = document.getElementById('inVoice');
+      const inMusicStyle = document.getElementById('inMusicStyle');
+      const inTheme = document.getElementById('inTheme');
+      const inMedia = document.getElementById('inMedia');
+      const inApiKey = document.getElementById('inApiKey');
+
+      const btnAiWrite = document.getElementById('btnAiWrite');
+      const btnAiScenes = document.getElementById('btnAiScenes');
+      const btnLiveVids = document.getElementById('btnLiveVids');
+      const inPixabayKey = document.getElementById('inPixabayKey');
+      let aiSceneImages = [null, null, null, null, null, null];
+      const btnSaveKey = document.getElementById('btnSaveKey');
+      const btnApplyAd = document.getElementById('btnApplyAd');
+      const btnRecord = document.getElementById('btnRecord');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnRestart = document.getElementById('btnRestart');
+      const btnSound = document.getElementById('btnSound');
+      const btnNarrate = document.getElementById('btnNarrate');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnCloseCinema = document.getElementById('btnCloseCinema');
+
+      const stageWrap = document.getElementById('stageWrap');
+      const recBadge = document.getElementById('recBadge');
+      const recTimer = document.getElementById('recTimer');
+      const timeElapsed = document.getElementById('timeElapsed');
+      const timeTotal = document.getElementById('timeTotal');
+      const sceneLabel = document.getElementById('sceneLabel');
+      const progressFill = document.getElementById('progressFill');
+      const statusBox = document.getElementById('statusBox');
+      const tplButtons = Array.from(document.querySelectorAll('[data-tpl]'));
+
+      const TEMPLATES = {
+        solar: {
+          brand: 'طاقتي الذكية',
+          icon: '⚡',
+          hook: 'وداعاً لتخمين الألواح والبطاريات في اليمن!',
+          features: 'احسب منظومتك الشمسية بدقة هندسية في ثوانٍ\nتحويل فوري للأسعار بـ 4 عملات يمنية حقيقية\nمهندس ذكاء اصطناعي يرد عليك بالصوت والكتابة\nإصدار عرض سعر رسمي PDF باسم مشروعك بضغطة زر\nدليل فنيين معتمدين وحاسبة كفاءة البطاريات\nجرّب المنصة مجاناً الآن وشاركها مع عملائك',
+          offer: 'مجاني بالكامل مع دعم فوري 24 ساعة',
+          link: 'yemen-smart-solar.vercel.app',
+          phone: '735756228'
+        },
+        shop: {
+          brand: 'متجر النخبة',
+          icon: '🛒',
+          hook: 'أقوى العروض والتخفيضات الكبرى وصلت الآن!',
+          features: 'تشكيلة واسعة بأعلى جودة وأفضل سعر منافس\nتوصيل سريع وآمن إلى جميع المحافظات اليمنية\nضمان استبدال حقيقي وفوري بدون أي تعقيد\nخدمة عملاء متواصلة للرد على استفساراتكم\nخصومات خاصة للطلبات الفورية والكميات\nاطلب الآن عبر الواتساب واستلم طلبك لباب بيتك',
+          offer: 'خصم خاص 25% لأول 50 عميلاً هذا الأسبوع',
+          link: 'توصيل لجميع المحافظات',
+          phone: '735756228'
+        },
+        app: {
+          brand: 'تطبيقك الذكي',
+          icon: '📱',
+          hook: 'كل ما تحتاجه من خدمات في تطبيق واحد سريع!',
+          features: 'تصميم عصري سهل الاستخدام للجميع بدون تعقيد\nيعمل بسلاسة فائقة على الجوال حتى مع الإنترنت الضعيف\nمزامنة فورية للبيانات وتنبيهات ذكية مستمرة\nحماية عالية وخصوصية كاملة لبياناتك وحسابك\nتحديثات مستمرة ومميزات جديدة كل أسبوع\nابدأ الآن مجاناً واكتشف الفرق بنفسك',
+          offer: 'تسجيل مجاني بالكامل بدون أي رسوم خفية',
+          link: 'yemen-smart-solar.vercel.app',
+          phone: '735756228'
+        },
+        service: {
+          brand: 'الخبير للصيانة',
+          icon: '🛠️',
+          hook: 'تركيب وصيانة احترافية تضمن أمان أجهزتك!',
+          features: 'فريق فنيين معتمدين بخبرة ميدانية طويلة\nفحص شامل ودقيق قبل وبعد التركيب بأحدث الأجهزة\nقطع غيار أصلية وضمان حقيقي على كل عمل\nالتزام تام بالمواعيد ودقة عالية في التنفيذ\nاستشارات فنية مجانية قبل البدء في أي مشروع\nاتصل الآن لحجز موعدك والحصول على أفضل خدمة',
+          offer: 'فحص ومعاينة مجانية عند الحجز اليوم',
+          link: 'خدمة ميدانية فورية',
+          phone: '735756228'
+        }
+      };
+
+      function safeStorageGet(k) {
+        try { return localStorage.getItem(k) || ''; } catch (e) { return ''; }
+      }
+      function safeStorageSet(k, v) {
+        try { localStorage.setItem(k, v); } catch (e) {}
+      }
+
+      const savedKey = safeStorageGet('yemen_ad_gemini_key') || safeStorageGet('yemen_solar_gemini_key');
+      if (savedKey) inApiKey.value = savedKey;
+      const savedPix = safeStorageGet('yemen_ad_pixabay_key');
+      if (savedPix) inPixabayKey.value = savedPix;
+
+      let adData = readForm();
+      let DURATION = Number(inDuration.value) || 120;
+      let playing = true;
+      let elapsed = 0;
+      let lastTs = null;
+      let soundOn = true;
+      let narrateOn = true;
+      let lastSpokenScene = -1;
+
+      let audioCtx = null;
+      let audioDest = null;
+      let musicGain = null;
+      let voiceGain = null;
+      let nextBeatTime = 0;
+      let beatStep = 0;
+      let beatPulse = 0;
+      let isRecording = false;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+
+      let studioBuffers = [null, null, null, null, null, null];
+      let currentVoiceSrc = null;
+      let isVoicePlaying = false;
+
+      // Optional user uploaded background videos/images
+      let customMediaItems = [];
+      inMedia.addEventListener('change', () => {
+        customMediaItems = [];
+        const files = Array.from(inMedia.files || []);
+        files.forEach(file => {
+          const url = URL.createObjectURL(file);
+          if (file.type.startsWith('video/')) {
+            const vid = document.createElement('video');
+            vid.src = url;
+            vid.muted = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            vid.play().catch(() => {});
+            customMediaItems.push({ type: 'video', el: vid });
+          } else if (file.type.startsWith('image/')) {
+            const img = new Image();
+            img.src = url;
+            customMediaItems.push({ type: 'image', el: img });
+          }
+        });
+        if (customMediaItems.length) {
+          statusBox.innerHTML = `✅ تم تحميل <strong>${customMediaItems.length}</strong> خلفية متحركة من جهازك داخل الفيديو السينمائي!`;
+        }
+      });
+
+      const bokehOrbs = Array.from({ length: 18 }, (_, i) => ({
+        x: (i * 137) % W,
+        y: (i * 193) % H,
+        r: 24 + (i % 5) * 18,
+        vx: ((i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 7)),
+        vy: -15 - (i % 4) * 8,
+        alpha: 0.08 + (i % 4) * 0.035
+      }));
+
+      const sparks = Array.from({ length: 56 }, (_, i) => ({
+        x: (i * 73) % W,
+        y: (i * 131) % H,
+        r: 1.5 + (i % 4) * 1.1,
+        vy: 38 + (i % 6) * 16,
+        vx: Math.sin(i) * 18,
+        alpha: 0.3 + (i % 5) * 0.14
+      }));
+
+      function readForm() {
+        const feats = String(inFeatures.value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6);
+        while (feats.length < 6) feats.push('جودة عالية وخدمة موثوقة تليق بك');
+        return {
+          brand: (inBrand.value || 'علامتك التجارية').trim(),
+          icon: (inIcon.value || '✨').trim(),
+          hook: (inHook.value || 'عرض خاص لك الآن!').trim(),
+          features: feats,
+          offer: (inOffer.value || 'خدمة موثوقة وضمان حقيقي').trim(),
+          link: (inLink.value || '').trim(),
+          phone: (inPhone.value || '').trim(),
+          theme: inTheme.value || 'gold',
+          voice: inVoice.value || 'Orus',
+          musicStyle: inMusicStyle.value || 'epic'
+        };
+      }
+
+      function buildVoiceLines() {
+        const f = adData.features;
+        return [
+          `مرحباً بكم مع ${adData.brand}. ${adData.hook}`,
+          `نقدم لكم حلاً متكاملاً يجمع بين القوة والدقة. أولاً: ${f[0]}. وثانياً: ${f[1]}.`,
+          `ولأن راحتكم تهمنا، نوفر لكم أيضاً: ${f[2]}. بالإضافة إلى: ${f[3]}.`,
+          `ولا يتوقف التميز هنا؛ فمع ${adData.brand} تحصلون على: ${f[4]}. كما يمكنكم الاستفادة من: ${f[5]}.`,
+          `عرضنا الخاص لكم الآن: ${adData.offer}. جودة مضمونة وثقة تستحقونها بكل تأكيد.`,
+          `لا تترددوا، تواصلوا معنا الآن${adData.phone ? ' عبر الواتساب على الرقم ' + adData.phone : ''}${adData.link ? '، أو زوروا موقعنا ' + adData.link : ''}. ${adData.brand}، اختياركم الأفضل دائماً.`
+        ];
+      }
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          audioDest = audioCtx.createMediaStreamDestination();
+          musicGain = audioCtx.createGain();
+          voiceGain = audioCtx.createGain();
+          musicGain.gain.value = 0.72;
+          voiceGain.gain.value = 1.0;
+          musicGain.connect(audioCtx.destination);
+          musicGain.connect(audioDest);
+          voiceGain.connect(audioCtx.destination);
+          voiceGain.connect(audioDest);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function setMusicDucking(duck) {
+        if (!audioCtx || !musicGain) return;
+        const target = duck ? 0.28 : 0.75;
+        musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.2);
+      }
+
+      function playMusicStep(step) {
+        if (!soundOn || adData.musicStyle === 'none' || !audioCtx || !musicGain) return;
+        const now = audioCtx.currentTime;
+        const style = adData.musicStyle;
+        beatPulse = 1.0;
+
+        const epicChords = [
+          [130.81, 196.00, 261.63, 311.13],
+          [103.83, 155.56, 207.65, 261.63],
+          [116.54, 174.61, 233.08, 293.66],
+          [98.00,  146.83, 196.00, 246.94]
+        ];
+        const luxChords = [
+          [146.83, 220.00, 293.66, 349.23],
+          [116.54, 174.61, 233.08, 293.66],
+          [130.81, 196.00, 261.63, 329.63],
+          [110.00, 164.81, 220.00, 277.18]
+        ];
+        const modChords = [
+          [164.81, 246.94, 329.63, 392.00],
+          [130.81, 196.00, 261.63, 329.63],
+          [146.83, 220.00, 293.66, 369.99],
+          [123.47, 185.00, 246.94, 293.66]
+        ];
+
+        const chords = style === 'luxury' ? luxChords : (style === 'modern' ? modChords : epicChords);
+        const barIdx = Math.floor(step / 8) % chords.length;
+        const chord = chords[barIdx];
+
+        if (step % 8 === 0) {
+          chord.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
+            osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(style === 'luxury' ? 680 : 980, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(idx === 0 ? 0.085 : 0.045, now + 0.35);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+            osc.connect(filter); filter.connect(g); g.connect(musicGain);
+            osc.start(now); osc.stop(now + 2.85);
+          });
+        }
+
+        if (step % 4 === 0 || (style !== 'luxury' && step % 8 === 6)) {
+          const kick = audioCtx.createOscillator();
+          const kg = audioCtx.createGain();
+          kick.type = 'sine';
+          kick.frequency.setValueAtTime(style === 'modern' ? 145 : 125, now);
+          kick.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+          kg.gain.setValueAtTime(style === 'luxury' ? 0.11 : 0.22, now);
+          kg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          kick.connect(kg); kg.connect(musicGain);
+          kick.start(now); kick.stop(now + 0.24);
+        }
+
+        if (style !== 'luxury' && (step % 8 === 2 || step % 8 === 6)) {
+          const bufSize = Math.floor(audioCtx.sampleRate * 0.09);
+          const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuf;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1400;
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(0.09, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          noise.connect(hp); hp.connect(ng); ng.connect(musicGain);
+          noise.start(now);
+        }
+
+        const arpNote = chord[(step % 4)] * (step % 2 === 0 ? 2 : 1);
+        const arp = audioCtx.createOscillator();
+        const ag = audioCtx.createGain();
+        arp.type = style === 'modern' ? 'square' : 'sine';
+        arp.frequency.setValueAtTime(arpNote, now);
+        ag.gain.setValueAtTime(0.001, now);
+        ag.gain.linearRampToValueAtTime(style === 'modern' ? 0.032 : 0.048, now + 0.02);
+        ag.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        arp.connect(ag); ag.connect(musicGain);
+        arp.start(now); arp.stop(now + 0.3);
+      }
+
+      function pcmToWavBuffer(base64Pcm, sampleRate = 24000) {
+        const bin = atob(base64Pcm);
+        const pcmBytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) pcmBytes[i] = bin.charCodeAt(i);
+        const wav = new ArrayBuffer(44 + pcmBytes.length);
+        const view = new DataView(wav);
+        function writeStr(off, str) { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); }
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + pcmBytes.length, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, pcmBytes.length, true);
+        new Uint8Array(wav, 44).set(pcmBytes);
+        return wav;
+      }
+
+      async function generateGeminiTTSLine(text, voiceName, apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [{ parts: [{ text: `اقرأ هذا النص الإعلاني بصوت إذاعي عربي فصيح واضح وقوي ومؤثر بدون تردد: ${text}` }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Orus' } } }
+          }
+        };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('TTS HTTP ' + res.status);
+        const data = await res.json();
+        const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+        if (!part) throw new Error('No audio data');
+        const wavBuf = pcmToWavBuffer(part.inlineData.data, 24000);
+        const ctxAudio = ensureAudio();
+        return await ctxAudio.decodeAudioData(wavBuf);
+      }
+
+      async function prepareStudioVoices() {
+        const key = (inApiKey.value || '').trim();
+        if (!key) {
+          studioBuffers = [null, null, null, null, null, null];
+          return false;
+        }
+        ensureAudio();
+        const lines = buildVoiceLines();
+        statusBox.textContent = '🎙️ جاري تجهيز الصوت البشري الاستوديو (6 مشاهد)... انتظر قليلاً.';
+        let okCount = 0;
+        for (let i = 0; i < lines.length; i++) {
+          try {
+            studioBuffers[i] = await generateGeminiTTSLine(lines[i], adData.voice, key);
+            okCount++;
+            statusBox.textContent = `🎙️ تم تجهيز صوت المشهد ${okCount} من 6 بجودة الاستوديو...`;
+          } catch (e) {
+            studioBuffers[i] = null;
+          }
+        }
+        if (okCount > 0) {
+          statusBox.innerHTML = `✅ تم تجهيز <strong>${okCount} مشاهد بصوت بشري استوديو (${adData.voice})</strong>!`;
+          return true;
+        }
+        statusBox.innerHTML = '⚠️ تعذر الاتصال بصوت Gemini؛ تم تفعيل النطق العربي الاحتياطي.';
+        return false;
+      }
+
+      function stopCurrentVoice() {
+        if (currentVoiceSrc) {
+          try { currentVoiceSrc.stop(); } catch (e) {}
+          currentVoiceSrc = null;
+        }
+        isVoicePlaying = false;
+        setMusicDucking(false);
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
+      function speakSceneLine(idx) {
+        if (!narrateOn) return;
+        stopCurrentVoice();
+        const buf = studioBuffers[idx];
+        if (buf && audioCtx && voiceGain) {
+          try {
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(voiceGain);
+            isVoicePlaying = true;
+            setMusicDucking(true);
+            src.onended = () => {
+              if (currentVoiceSrc === src) { isVoicePlaying = false; setMusicDucking(false); }
+            };
+            src.start();
+            currentVoiceSrc = src;
+            return;
+          } catch (e) {}
+        }
+
+        if (!('speechSynthesis' in window)) return;
+        const line = buildVoiceLines()[idx];
+        if (!line) return;
+        try {
+          const utt = new SpeechSynthesisUtterance(line);
+          utt.lang = 'ar-SA';
+          utt.rate = 0.94;
+          utt.pitch = 1.0;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const arVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ar'));
+          if (arVoice) utt.voice = arVoice;
+          isVoicePlaying = true;
+          setMusicDucking(true);
+          utt.onend = () => { isVoicePlaying = false; setMusicDucking(false); };
+          utt.onerror = () => { isVoicePlaying = false; setMusicDucking(false); };
+          window.speechSynthesis.speak(utt);
+        } catch (e) {}
+      }
+
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+      function easeOutCubic(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function getPal() {
+        if (adData.theme === 'light') {
+          return { bgTop: '#fffbeb', bgMid: '#fef3c7', bgBot: '#f8fafc', text: '#0f172a', accent: '#d97706', accentSoft: '#92400e', card: 'rgba(255,255,255,0.9)', border: '#ffffff', grid: 'rgba(217,119,6,0.16)' };
+        }
+        if (adData.theme === 'blue') {
+          return { bgTop: '#040b1a', bgMid: '#0f172a', bgBot: '#020617', text: '#ffffff', accent: '#38bdf8', accentSoft: '#bae6fd', card: 'rgba(15,23,42,0.84)', border: 'rgba(255,255,255,0.88)', grid: 'rgba(56,189,248,0.16)' };
+        }
+        return { bgTop: '#050811', bgMid: '#111827', bgBot: '#03060d', text: '#ffffff', accent: '#f59e0b', accentSoft: '#fde68a', card: 'rgba(15,23,42,0.84)', border: 'rgba(255,255,255,0.9)', grid: 'rgba(245,158,11,0.16)' };
+      }
+
+      function drawWrappedText(text, cx, cy, maxWidth, lineHeight, font, color) {
+        ctx.save();
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const words = String(text || '').split(' ');
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = w; }
+          else { cur = test; }
+        }
+        if (cur) lines.push(cur);
+        const startY = cy - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((ln, idx) => ctx.fillText(ln, cx, startY + idx * lineHeight));
+        ctx.restore();
+      }
+
+      // Draw animated cinematic card with sweeping light sheen
+      function drawCinematicCard(cx, cy, w, h, text, bg, border, txtColor, alpha, fontSize, realT, phase = 0) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = 'rgba(255,255,255,0.22)';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2.6;
+        roundRect(cx - w / 2, cy - h / 2, w, h, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sweeping glass light sheen across the card
+        ctx.clip();
+        const sheenX = ((realT * 240 + phase * 180) % (w + 300)) - w / 2 - 150 + cx;
+        const sheenGrad = ctx.createLinearGradient(sheenX - 60, cy - h / 2, sheenX + 60, cy + h / 2);
+        sheenGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        sheenGrad.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+        sheenGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheenGrad;
+        ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+
+        drawWrappedText(text, cx, cy, w - 48, fontSize + 10, `800 ${fontSize}px system-ui`, txtColor);
+        ctx.restore();
+      }
+
+      // 3D Perspective Moving Horizon Grid + Volumetric Sunbeams
+      function drawCinematicBackdrop(realT, sceneIdx, P) {
+        // Priority 1: User uploaded video/image; Priority 2: AI generated realistic scene images
+        let bgEl = null;
+        let bgReady = false;
+        if (customMediaItems.length > 0) {
+          const item = customMediaItems[sceneIdx % customMediaItems.length];
+          bgEl = item.el;
+          bgReady = item.type === 'video' ? bgEl.readyState >= 2 : bgEl.complete;
+        } else if (aiSceneImages[sceneIdx] && aiSceneImages[sceneIdx].complete) {
+          bgEl = aiSceneImages[sceneIdx];
+          bgReady = true;
+        }
+        if (bgReady && bgEl) {
+          ctx.save();
+          const zoom = 1.08 + Math.sin(realT * 0.45 + sceneIdx) * 0.07;
+          const panX = Math.sin(realT * 0.35 + sceneIdx) * 28;
+          const panY = Math.cos(realT * 0.3 + sceneIdx) * 22;
+          ctx.translate(W / 2 + panX, H / 2 + panY);
+          ctx.scale(zoom, zoom);
+          ctx.drawImage(bgEl, -W / 2, -H / 2, W, H);
+          ctx.restore();
+          ctx.fillStyle = 'rgba(5, 8, 17, 0.52)';
+          ctx.fillRect(0, 0, W, H);
+          return;
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, P.bgTop);
+        grad.addColorStop(0.55, P.bgMid);
+        grad.addColorStop(1, P.bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sweeping volumetric light rays
+        ctx.save();
+        ctx.translate(W / 2, -120);
+        for (let r = 0; r < 6; r++) {
+          const ang = (r / 6) * Math.PI + Math.sin(realT * 0.4 + r) * 0.16;
+          ctx.save();
+          ctx.rotate(ang);
+          const rayGrad = ctx.createLinearGradient(0, 0, 0, 1500);
+          rayGrad.addColorStop(0, adData.theme === 'blue' ? 'rgba(56,189,248,0.14)' : 'rgba(245,158,11,0.15)');
+          rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(-45, 0); ctx.lineTo(45, 0); ctx.lineTo(180, 1500); ctx.lineTo(-180, 1500);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 3D Moving Perspective Floor Grid
+        ctx.save();
+        const horizonY = 820;
+        ctx.strokeStyle = P.grid;
+        ctx.lineWidth = 1.6;
+        for (let i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(W / 2 + i * 28, horizonY);
+          ctx.lineTo(W / 2 + i * 165, H);
+          ctx.stroke();
+        }
+        const scroll = (realT * 90) % 70;
+        for (let y = 0; y < 8; y++) {
+          const prog = (y * 70 + scroll) / 560;
+          const gy = horizonY + Math.pow(prog, 1.8) * (H - horizonY);
+          ctx.globalAlpha = clamp01(prog);
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(W, gy);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Drifting cinematic bokeh orbs
+        bokehOrbs.forEach((b, idx) => {
+          const bx = ((b.x + realT * b.vx) % (W + 80) + (W + 80)) % (W + 80) - 40;
+          const by = ((b.y + realT * b.vy) % (H + 80) + (H + 80)) % (H + 80) - 40;
+          ctx.save();
+          ctx.globalAlpha = b.alpha * (0.8 + Math.sin(realT * 1.6 + idx) * 0.25);
+          const bg = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
+          bg.addColorStop(0, idx % 2 === 0 ? P.accent : '#ffffff');
+          bg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        // Fast rising energy sparks
+        sparks.forEach((s, idx) => {
+          const sx = ((s.x + Math.sin(realT * 2 + idx) * 20) % W + W) % W;
+          const sy = ((s.y - realT * s.vy) % H + H) % H;
+          ctx.fillStyle = idx % 2 === 0 ? P.accent : '#ffffff';
+          ctx.globalAlpha = s.alpha;
+          ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      // Live audio-reactive soundwave equalizer at bottom
+      function drawSoundWave(realT, P) {
+        const bars = 26;
+        const barW = 10;
+        const gap = 8;
+        const startX = W / 2 - ((bars * (barW + gap)) - gap) / 2;
+        const baseY = H - 125;
+        ctx.save();
+        for (let i = 0; i < bars; i++) {
+          const wave = Math.abs(Math.sin(realT * 7.5 + i * 0.55) * Math.cos(realT * 4.2 - i * 0.3));
+          const energy = (soundOn || isVoicePlaying) ? (12 + wave * 42 + beatPulse * 14) : 8;
+          ctx.fillStyle = i % 2 === 0 ? P.accent : '#ffffff';
+          ctx.globalAlpha = 0.78;
+          roundRect(startX + i * (barW + gap), baseY - energy / 2, barW, energy, 5);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render(realT) {
+        const sceneIdx = Math.min(5, Math.floor((realT / DURATION) * 6));
+        const sceneDur = DURATION / 6;
+        const localT = realT - sceneIdx * sceneDur;
+        const fadeIn = easeOutCubic(localT / 0.6);
+        const fadeOut = localT > sceneDur - 0.5 ? 1 - clamp01((localT - (sceneDur - 0.5)) / 0.5) : 1;
+        const alpha = Math.min(fadeIn, fadeOut);
+        const P = getPal();
+
+        // Subtle continuous camera breathing zoom
+        ctx.save();
+        const camScale = 1 + Math.sin(realT * 0.35) * 0.014;
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-W / 2, -H / 2);
+        drawCinematicBackdrop(realT, sceneIdx, P);
+        ctx.restore();
+
+        // Radiant glowing white outer border (NO green)
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,255,255,0.9)';
+        ctx.shadowBlur = 22;
+        ctx.strokeStyle = P.border;
+        ctx.lineWidth = 3.5;
+        roundRect(22, 22, W - 44, H - 44, 34);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rotating Halo Rings + Brand Header
+        ctx.save();
+        ctx.translate(W / 2, 118);
+        ctx.rotate(realT * 0.6);
+        ctx.strokeStyle = P.accent;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([18, 12]);
+        ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = P.accent;
+        roundRect(W / 2 - 44, 74, 88, 88, 22);
+        ctx.fill();
+        ctx.font = 'bold 46px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(adData.icon, W / 2, 120);
+        ctx.fillStyle = P.text;
+        ctx.font = '900 46px system-ui';
+        ctx.fillText(adData.brand, W / 2, 212);
+        ctx.restore();
+
+        // 6 Dynamic Motion Scenes
+        if (sceneIdx === 0) {
+          const floatY = Math.sin(realT * 2.2) * 8;
+          drawCinematicCard(W / 2, 540 + floatY, W - 110, 320, adData.hook, P.card, P.border, P.text, alpha, 34, realT, 0);
+          const btnScale = 1 + Math.sin(realT * 4.5) * 0.035;
+          ctx.save();
+          ctx.translate(W / 2, 825);
+          ctx.scale(btnScale, btnScale);
+          drawCinematicCard(0, 0, 500, 84, '✨ اكتشف العرض الكامل الآن ✨', P.accent, '#ffffff', '#050811', alpha, 25, realT, 1);
+          ctx.restore();
+        } else if (sceneIdx === 1 || sceneIdx === 2 || sceneIdx === 3) {
+          const pairStart = (sceneIdx - 1) * 2;
+          const titles = ['⚡ قوة وأداء لا مثيل له', '🌟 تقنيات حديثة تخدمك', '🚀 مميزات تصنع الفارق'];
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = P.accentSoft;
+          ctx.font = '900 34px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(titles[sceneIdx - 1], W / 2, 330 + Math.sin(realT * 2) * 4);
+          ctx.restore();
+
+          const slide1 = (1 - easeOutCubic(localT / 0.7)) * 180;
+          const slide2 = (1 - easeOutCubic((localT - 0.35) / 0.7)) * -180;
+          const fA = adData.features[pairStart] || '';
+          const fB = adData.features[pairStart + 1] || '';
+          drawCinematicCard(W / 2 + slide1, 510 + Math.sin(realT * 1.8) * 6, 610, 175, '✅ ' + fA, P.card, P.border, P.text, alpha * easeOutCubic(localT / 0.7), 26, realT, 0.5);
+          drawCinematicCard(W / 2 + slide2, 740 + Math.cos(realT * 1.8) * 6, 610, 175, '⭐ ' + fB, P.card, P.accent, P.text, alpha * easeOutCubic((localT - 0.35) / 0.7), 26, realT, 1.5);
+        } else if (sceneIdx === 4) {
+          const pulse = 1 + Math.sin(realT * 3.8) * 0.025;
+          ctx.save();
+          ctx.translate(W / 2, 540);
+          ctx.scale(pulse, pulse);
+          drawCinematicCard(0, 0, W - 120, 310, '🎁 ' + adData.offer, P.accent, '#ffffff', '#050811', alpha, 32, realT, 0.8);
+          ctx.restore();
+          drawCinematicCard(W / 2, 815, 530, 86, 'ثقة وجودة مضمونة 100% ✨', P.card, '#ffffff', P.text, alpha, 25, realT, 2);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = P.text;
+          ctx.font = '900 42px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText('تواصل معنا أو اطلب الآن!', W / 2, 385);
+          ctx.restore();
+
+          const pulse = 1 + Math.sin(realT * 4.5) * 0.035;
+          if (adData.link) {
+            ctx.save();
+            ctx.translate(W / 2, 545);
+            ctx.scale(pulse, pulse);
+            drawCinematicCard(0, 0, 600, 108, '🌐 ' + adData.link, P.accent, '#ffffff', '#050811', alpha, 26, realT, 0.2);
+            ctx.restore();
+          }
+          if (adData.phone) {
+            drawCinematicCard(W / 2, 720, 560, 102, '📞 واتساب: ' + adData.phone, P.card, '#ffffff', P.text, alpha, 28, realT, 1.1);
+          }
+        }
+
+        drawSoundWave(realT, P);
+
+        ctx.save();
+        ctx.fillStyle = P.text;
+        ctx.globalAlpha = 0.84;
+        ctx.font = '700 22px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText([adData.link, adData.phone ? 'واتساب: ' + adData.phone : ''].filter(Boolean).join('  •  '), W / 2, H - 54);
+        ctx.restore();
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.1, (ts - lastTs) / 1000);
+        lastTs = ts;
+        beatPulse = Math.max(0, beatPulse - dt * 4.0);
+
+        if (playing) {
+          elapsed += dt;
+          if (soundOn && adData.musicStyle !== 'none' && elapsed >= nextBeatTime) {
+            playMusicStep(beatStep);
+            beatStep++;
+            const stepLen = adData.musicStyle === 'modern' ? 0.34 : (adData.musicStyle === 'luxury' ? 0.52 : 0.40);
+            nextBeatTime = elapsed + stepLen;
+          }
+          const sIdx = Math.min(5, Math.floor((elapsed / DURATION) * 6));
+          sceneLabel.textContent = `المشهد ${sIdx + 1} / 6`;
+          if (narrateOn && sIdx !== lastSpokenScene) {
+            lastSpokenScene = sIdx;
+            speakSceneLine(sIdx);
+          }
+          if (elapsed >= DURATION) {
+            if (isRecording) {
+              stopRecording();
+              elapsed = DURATION;
+              playing = false;
+            } else {
+              elapsed = 0;
+              nextBeatTime = 0;
+              beatStep = 0;
+              lastSpokenScene = -1;
+            }
+          }
+        }
+        render(elapsed);
+        timeElapsed.textContent = fmtTime(elapsed);
+        timeTotal.textContent = fmtTime(DURATION);
+        progressFill.style.width = ((elapsed / DURATION) * 100).toFixed(1) + '%';
+        if (isRecording) recTimer.textContent = Math.max(0, Math.ceil(DURATION - elapsed)) + 's';
+        requestAnimationFrame(tick);
+      }
+
+      function unlockAndStartAudio() {
+        ensureAudio();
+        if (soundOn) nextBeatTime = elapsed;
+        if (narrateOn && lastSpokenScene === -1) {
+          const sIdx = Math.min(5, Math.floor((elapsed / DURATION) * 6));
+          lastSpokenScene = sIdx;
+          speakSceneLine(sIdx);
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        isRecording = false;
+        recBadge.classList.remove('active');
+        btnRecord.disabled = false;
+        btnRecord.textContent = `🎬 تسجيل وتحميل الفيديو السينمائي (${fmtTime(DURATION)})`;
+        btnPlayPause.textContent = '▶️ تشغيل';
+        stopCurrentVoice();
+      }
+
+      tplButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tpl = TEMPLATES[btn.getAttribute('data-tpl')];
+          if (!tpl) return;
+          tplButtons.forEach(b => b.classList.toggle('active', b === btn));
+          inBrand.value = tpl.brand;
+          inIcon.value = tpl.icon;
+          inHook.value = tpl.hook;
+          inFeatures.value = tpl.features;
+          inOffer.value = tpl.offer;
+          inLink.value = tpl.link;
+          inPhone.value = tpl.phone;
+          btnApplyAd.click();
+        });
+      });
+
+      btnSaveKey.addEventListener('click', async () => {
+        const k = (inApiKey.value || '').trim();
+        if (!k) { statusBox.textContent = 'الرجاء لصق مفتاح Gemini API أولاً.'; return; }
+        safeStorageSet('yemen_ad_gemini_key', k);
+        if (inPixabayKey.value.trim()) safeStorageSet('yemen_ad_pixabay_key', inPixabayKey.value.trim());
+        adData = readForm();
+        await prepareStudioVoices();
+      });
+
+      btnAiWrite.addEventListener('click', async () => {
+        const key = (inApiKey.value || '').trim();
+        const topic = (inHook.value || inBrand.value || '').trim();
+        if (!key) {
+          statusBox.innerHTML = 'افتح قسم <strong>«🎙️ تفعيل الصوت البشري الحقيقي»</strong> والصق مفتاح Gemini ليؤلف لك النص والصوت تلقائياً!';
+          document.getElementById('keyDrawer').open = true;
+          return;
+        }
+        btnAiWrite.disabled = true;
+        btnAiWrite.textContent = '⏳ جاري تأليف سيناريو إعلاني قوي...';
+        try {
+          const prompt = `أنت كاتب إعلانات محترف. اكتب محتوى إعلان عربي قوي ومقنع جداً لمدة ${DURATION} ثانية عن: "${topic}" لمشروع "${inBrand.value}".
+أعد JSON فقط بهذا الشكل الدقيق بدون أي نص إضافي:
+{"hook":"جملة خاطفة قصيرة وقوية","features":["ميزة 1 مقنعة","ميزة 2 مقنعة","ميزة 3 مقنعة","ميزة 4 مقنعة","ميزة 5 مقنعة","ميزة 6 مقنعة"],"offer":"عرض خاص مغري وقصير"}`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const match = raw.match(/\{[\s\S]*\}/);
+          if (match) {
+            const parsed = JSON.parse(match[0]);
+            if (parsed.hook) inHook.value = parsed.hook;
+            if (Array.isArray(parsed.features) && parsed.features.length) inFeatures.value = parsed.features.slice(0, 6).join('\n');
+            if (parsed.offer) inOffer.value = parsed.offer;
+            statusBox.innerHTML = '✅ تم تأليف سيناريو الإعلان! اضغط الآن <strong>«✨ توليد الفيديو السينمائي المتحرك»</strong>.';
+          } else {
+            statusBox.textContent = '⚠️ لم يكتمل التنسيق؛ جرّب الضغط مرة أخرى.';
+          }
+        } catch (e) {
+          statusBox.textContent = '⚠️ تعذر الاتصال بالذكاء الاصطناعي؛ تأكد من الإنترنت والمفتاح.';
+        } finally {
+          btnAiWrite.disabled = false;
+          btnAiWrite.textContent = '🤖 اكتب لي سيناريو إعلان قوي بالذكاء الاصطناعي';
+        }
+      });
+
+      async function generateAiSceneImage(promptText, apiKey) {
+        const models = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+        for (const m of models) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+              })
+            });
+            if (!res.ok) continue;
+            const data = await res.json();
+            const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+            if (part) {
+              const mime = part.inlineData.mimeType || 'image/png';
+              const img = new Image();
+              img.src = `data:${mime};base64,${part.inlineData.data}`;
+              return img;
+            }
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      async function prepareAiScenes() {
+        const key = (inApiKey.value || '').trim();
+        if (!key) {
+          statusBox.innerHTML = 'افتح قسم <strong>«🎙️ تفعيل الصوت البشري الحقيقي»</strong> والصق مفتاح Gemini لتوليد المشاهد الواقعية!';
+          document.getElementById('keyDrawer').open = true;
+          return;
+        }
+        btnAiScenes.disabled = true;
+        btnAiScenes.textContent = '⏳ جاري رسم 6 مشاهد...';
+        statusBox.textContent = '🎨 جاري تصميم 6 مشاهد واقعية سينمائية لإعلانك...';
+        try {
+          const lines = buildVoiceLines();
+          let prompts = lines.map((l, i) => `Cinematic commercial photography, vertical 9:16, ultra realistic, dramatic golden lighting, no text, no watermarks, theme: ${inBrand.value} ${inHook.value}, scene ${i + 1}`);
+          try {
+            const pRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `Create 6 short English cinematic photography prompts (no text in image, vertical 9:16, photorealistic commercial) for an ad about "${inBrand.value}: ${inHook.value}". Return ONLY a JSON array of 6 strings.` }] }]
+              })
+            });
+            const pData = await pRes.json();
+            const raw = pData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const m = raw.match(/\[[\s\S]*\]/);
+            if (m) {
+              const arr = JSON.parse(m[0]);
+              if (Array.isArray(arr) && arr.length >= 6) prompts = arr.slice(0, 6);
+            }
+          } catch (e) {}
+
+          let ok = 0;
+          for (let i = 0; i < 6; i++) {
+            const img = await generateAiSceneImage(prompts[i], key);
+            if (img) {
+              aiSceneImages[i] = img;
+              ok++;
+              statusBox.textContent = `🎨 تم توليد المشهد الواقعي ${ok} من 6...`;
+            }
+          }
+          if (ok > 0) {
+            statusBox.innerHTML = `✅ تم توليد <strong>${ok} مشاهد واقعية سينمائية</strong>! تتحرك الآن تلقائياً خلف النصوص.`;
+          } else {
+            statusBox.textContent = '⚠️ لم يدعم المفتاح توليد الصور حالياً؛ تعمل الخلفية السينمائية 3D تلقائياً أو أضف صوراً/فيديو من جهازك.';
+          }
+        } finally {
+          btnAiScenes.disabled = false;
+          btnAiScenes.textContent = '🎨 توليد مشاهد واقعية';
+        }
+      }
+
+      function inferEnglishTopic(arText) {
+        const t = String(arText || '');
+        if (/شمس|طاقة|ألواح|بطاري|انفرتر|solar/i.test(t)) return 'solar panels energy';
+        if (/متجر|تسوق|عروض|بضاع|ملابس|shop|store/i.test(t)) return 'shopping store commercial';
+        if (/تطبيق|موقع|برمج|تقني|جوال|app|tech/i.test(t)) return 'smartphone technology modern';
+        if (/صيانة|تركيب|كهرب|مهندس|فني|repair/i.test(t)) return 'engineer technician work';
+        if (/عسل|مطعم|طعام|قهوة|أكل|food|honey/i.test(t)) return 'gourmet food restaurant';
+        if (/سيار|معرض|نقل|car/i.test(t)) return 'luxury car driving';
+        if (/عقار|بناء|فلل|شقق|real estate/i.test(t)) return 'modern architecture building';
+        return 'modern business technology';
+      }
+
+      async function fetchLivePixabayVideos() {
+        const pKey = (inPixabayKey.value || '').trim();
+        if (!pKey) {
+          statusBox.textContent = 'الرجاء إدخال مفتاح Pixabay في قسم الإعدادات.';
+          return;
+        }
+        safeStorageSet('yemen_ad_pixabay_key', pKey);
+        btnLiveVids.disabled = true;
+        btnLiveVids.textContent = '⏳ جاري جلب فيديوهات حية...';
+        statusBox.textContent = '🎥 جاري البحث عن فيديوهات حية حقيقية من Pixabay لمشروعك...';
+        try {
+          let query = inferEnglishTopic(inBrand.value + ' ' + inHook.value);
+          const gKey = (inApiKey.value || '').trim();
+          if (gKey) {
+            try {
+              const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: `Translate this ad topic to 2-3 English search keywords for stock video search (only return the 2-3 English words, nothing else): "${inBrand.value} ${inHook.value}"` }] }] })
+              });
+              const gData = await gRes.json();
+              const kw = (gData?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().replace(/[^a-zA-Z0-9 ]/g, '');
+              if (kw.length >= 3) query = kw;
+            } catch (e) {}
+          }
+          const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(pKey)}&q=${encodeURIComponent(query)}&per_page=6`);
+          const data = await res.json();
+          const hits = data.hits || [];
+          if (!hits.length) {
+            statusBox.textContent = '⚠️ لم يتم العثور على فيديوهات لهذا الوصف؛ جرّب تعديل العنوان.';
+            return;
+          }
+          customMediaItems = [];
+          hits.forEach(h => {
+            const vObj = h.videos && (h.videos.medium || h.videos.small || h.videos.large);
+            if (vObj && vObj.url) {
+              const vid = document.createElement('video');
+              vid.src = vObj.url;
+              vid.crossOrigin = 'anonymous';
+              vid.muted = true;
+              vid.loop = true;
+              vid.playsInline = true;
+              vid.play().catch(() => {});
+              customMediaItems.push({ type: 'video', el: vid });
+            }
+          });
+          statusBox.innerHTML = `✅ تم جلب <strong>${customMediaItems.length} فيديوهات حية حقيقية</strong>! تعمل الآن في الخلفية.`;
+          elapsed = 0; playing = true;
+        } catch (e) {
+          statusBox.textContent = '⚠️ تعذر الاتصال بـ Pixabay؛ تأكد من الإنترنت والمفتاح.';
+        } finally {
+          btnLiveVids.disabled = false;
+          btnLiveVids.textContent = '🎥 جلب فيديوهات حية';
+        }
+      }
+
+      btnLiveVids.addEventListener('click', fetchLivePixabayVideos);
+      btnAiScenes.addEventListener('click', prepareAiScenes);
+
+      btnApplyAd.addEventListener('click', async () => {
+        stopCurrentVoice();
+        adData = readForm();
+        DURATION = Number(inDuration.value) || 120;
+        elapsed = 0; nextBeatTime = 0; beatStep = 0; lastSpokenScene = -1; playing = true;
+        btnPlayPause.textContent = '⏸️ إيقاف مؤقت';
+        btnRecord.textContent = `🎬 تسجيل وتحميل الفيديو السينمائي (${fmtTime(DURATION)})`;
+        recTimer.textContent = `${DURATION}s`;
+        timeTotal.textContent = fmtTime(DURATION);
+
+        if ((inApiKey.value || '').trim()) {
+          safeStorageSet('yemen_ad_gemini_key', inApiKey.value.trim());
+          await prepareStudioVoices();
+        } else {
+          studioBuffers = [null, null, null, null, null, null];
+          statusBox.innerHTML = `✅ تم تشغيل الفيديو السينمائي المتحرك لـ <strong>${adData.brand}</strong>! المس شاشة الفيديو لتشغيل الصوت.`;
+        }
+        unlockAndStartAudio();
+      });
+
+      canvas.addEventListener('click', () => {
+        elapsed = 0; nextBeatTime = 0; beatStep = 0; lastSpokenScene = -1; playing = true;
+        btnPlayPause.textContent = '⏸️ إيقاف مؤقت';
+        unlockAndStartAudio();
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (!playing && elapsed >= DURATION - 0.15) {
+          elapsed = 0; nextBeatTime = 0; beatStep = 0; lastSpokenScene = -1;
+        }
+        playing = !playing;
+        btnPlayPause.textContent = playing ? '⏸️ إيقاف مؤقت' : '▶️ تشغيل';
+        if (playing) unlockAndStartAudio();
+        else stopCurrentVoice();
+      });
+
+      btnRestart.addEventListener('click', () => {
+        stopCurrentVoice();
+        elapsed = 0; nextBeatTime = 0; beatStep = 0; lastSpokenScene = -1; playing = true;
+        btnPlayPause.textContent = '⏸️ إيقاف مؤقت';
+        unlockAndStartAudio();
+      });
+
+      btnSound.addEventListener('click', () => {
+        soundOn = !soundOn;
+        if (soundOn) {
+          ensureAudio();
+          nextBeatTime = elapsed;
+          btnSound.textContent = '🔊 الموسيقى: شغالة';
+        } else {
+          btnSound.textContent = '🔇 الموسيقى: متوقفة';
+        }
+      });
+
+      btnNarrate.addEventListener('click', () => {
+        narrateOn = !narrateOn;
+        btnNarrate.textContent = narrateOn ? '🗣️ الصوت البشري: شغال' : '🗣️ الصوت البشري: متوقف';
+        if (!narrateOn) stopCurrentVoice();
+        else lastSpokenScene = -1;
+      });
+
+      function exitCinemaFull() {
+        stageWrap.classList.remove('cinema-full');
+        btnCloseCinema.classList.remove('active');
+      }
+      btnCloseCinema.addEventListener('click', exitCinemaFull);
+      btnFullscreen.addEventListener('click', () => {
+        if (stageWrap.classList.contains('cinema-full')) { exitCinemaFull(); return; }
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (stageWrap.requestFullscreen) {
+          stageWrap.requestFullscreen().catch(() => {
+            stageWrap.classList.add('cinema-full');
+            btnCloseCinema.classList.add('active');
+          });
+        } else {
+          stageWrap.classList.add('cinema-full');
+          btnCloseCinema.classList.add('active');
+        }
+      });
+
+      btnRecord.addEventListener('click', () => {
+        if (isRecording) return;
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          statusBox.innerHTML = 'افتح الملف في متصفح <strong>Chrome</strong> على هاتفك لتحميل الفيديو بالصوت مباشرة.';
+          return;
+        }
+        try {
+          stopCurrentVoice();
+          ensureAudio();
+          const stream = canvas.captureStream(30);
+          if (audioDest && audioDest.stream.getAudioTracks().length) {
+            stream.addTrack(audioDest.stream.getAudioTracks()[0]);
+          }
+          const mimeTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+          const pickedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+          mediaRecorder = pickedMime ? new MediaRecorder(stream, { mimeType: pickedMime }) : new MediaRecorder(stream);
+          recordedChunks = [];
+          mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const type = pickedMime || 'video/webm';
+            const ext = type.includes('mp4') ? 'mp4' : 'webm';
+            const blob = new Blob(recordedChunks, { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cinema_ad_${Date.now()}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            statusBox.innerHTML = '✅ تم حفظ الفيديو السينمائي بالصوت والموسيقى في التنزيلات!';
+          };
+          elapsed = 0; nextBeatTime = 0; beatStep = 0; lastSpokenScene = -1;
+          playing = true; isRecording = true;
+          recBadge.classList.add('active');
+          btnRecord.disabled = true;
+          btnRecord.textContent = `⏺️ جاري التصوير (${fmtTime(DURATION)})...`;
+          btnPlayPause.textContent = '⏸️ إيقاف مؤقت';
+          statusBox.textContent = `جاري تسجيل الفيديو السينمائي... انتظر (${fmtTime(DURATION)}).`;
+          mediaRecorder.start(300);
+          unlockAndStartAudio();
+        } catch (err) {
+          isRecording = false;
+          recBadge.classList.remove('active');
+          btnRecord.disabled = false;
+          statusBox.innerHTML = 'تعذر التسجيل التلقائي هنا؛ افتح الملف في <strong>Chrome</strong> على هاتفك.';
+        }
+      });
+
+      window.onload = () => {
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
