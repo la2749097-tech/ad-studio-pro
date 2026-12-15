@@ -547,7 +547,7 @@
       let mediaRecorder = null;
       let recordedChunks = [];
 
-      let studioBuffers = [null, null, null, null, null, null];
+      let fullStudioBuffer = null;
       let currentVoiceSrc = null;
       let isVoicePlaying = false;
 
@@ -822,30 +822,22 @@
       async function prepareStudioVoices() {
         const key = (inApiKey.value || '').trim();
         if (!key) {
-          studioBuffers = [null, null, null, null, null, null];
+          fullStudioBuffer = null;
           return false;
         }
         ensureAudio();
-        const lines = buildVoiceLines();
-        statusBox.textContent = '🎙️ جاري تجهيز الصوت البشري الاستوديو (6 مشاهد)... انتظر قليلاً.';
-        let okCount = 0;
-        let firstErr = '';
-        for (let i = 0; i < lines.length; i++) {
-          try {
-            studioBuffers[i] = await generateGeminiTTSLine(lines[i], adData.voice, key);
-            okCount++;
-            statusBox.textContent = `🎙️ تم تجهيز صوت المشهد ${okCount} من 6 بجودة الاستوديو...`;
-          } catch (e) {
-            studioBuffers[i] = null;
-            if (!firstErr) firstErr = e.message || 'خطأ غير معروف';
-          }
-        }
-        if (okCount > 0) {
-          statusBox.innerHTML = `✅ تم تجهيز <strong>${okCount} مشاهد بصوت بشري استوديو (${adData.voice})</strong>!`;
+        const fullScript = buildVoiceLines().join(' ... ');
+        statusBox.textContent = '🎙️ جاري تجهيز الصوت البشري الاستوديو لكامل الإعلان (6 مشاهد)...';
+        try {
+          fullStudioBuffer = await generateGeminiTTSLine(fullScript, adData.voice, key);
+          statusBox.innerHTML = `✅ تم تجهيز <strong>الصوت البشري الاستوديو لكامل المشاهد (${adData.voice})</strong>!`;
           return true;
+        } catch (e) {
+          fullStudioBuffer = null;
+          const err = e.message || 'خطأ غير معروف';
+          statusBox.innerHTML = `⚠️ تعذر صوت Gemini (${err})؛ تم تفعيل النطق العربي الاحتياطي.`;
+          return false;
         }
-        statusBox.innerHTML = `⚠️ تعذر صوت Gemini (${firstErr})؛ تم تفعيل النطق العربي الاحتياطي.`;
-        return false;
       }
 
       function stopCurrentVoice() {
@@ -860,43 +852,47 @@
         }
       }
 
-      function speakSceneLine(idx) {
+      function startFullNarration() {
         if (!narrateOn) return;
         stopCurrentVoice();
-        const buf = studioBuffers[idx];
-        if (buf && audioCtx && voiceGain) {
+        if (fullStudioBuffer && audioCtx && voiceGain) {
           try {
             const src = audioCtx.createBufferSource();
-            src.buffer = buf;
+            src.buffer = fullStudioBuffer;
             src.connect(voiceGain);
             isVoicePlaying = true;
             setMusicDucking(true);
             src.onended = () => {
               if (currentVoiceSrc === src) { isVoicePlaying = false; setMusicDucking(false); }
             };
-            src.start();
+            src.start(0);
             currentVoiceSrc = src;
             return;
           } catch (e) {}
         }
 
         if (!('speechSynthesis' in window)) return;
-        const line = buildVoiceLines()[idx];
-        if (!line) return;
-        try {
-          const utt = new SpeechSynthesisUtterance(line);
-          utt.lang = 'ar-SA';
-          utt.rate = 0.94;
-          utt.pitch = 1.0;
-          const voices = window.speechSynthesis.getVoices() || [];
-          const arVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ar'));
-          if (arVoice) utt.voice = arVoice;
-          isVoicePlaying = true;
-          setMusicDucking(true);
-          utt.onend = () => { isVoicePlaying = false; setMusicDucking(false); };
-          utt.onerror = () => { isVoicePlaying = false; setMusicDucking(false); };
-          window.speechSynthesis.speak(utt);
-        } catch (e) {}
+        const lines = buildVoiceLines();
+        const voices = window.speechSynthesis.getVoices() || [];
+        const arVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ar'));
+        lines.forEach((line, idx) => {
+          try {
+            const utt = new SpeechSynthesisUtterance(line);
+            utt.lang = 'ar-SA';
+            utt.rate = 0.94;
+            utt.pitch = 1.0;
+            if (arVoice) utt.voice = arVoice;
+            if (idx === 0) {
+              isVoicePlaying = true;
+              setMusicDucking(true);
+            }
+            if (idx === lines.length - 1) {
+              utt.onend = () => { isVoicePlaying = false; setMusicDucking(false); };
+              utt.onerror = () => { isVoicePlaying = false; setMusicDucking(false); };
+            }
+            window.speechSynthesis.speak(utt);
+          } catch (e) {}
+        });
       }
 
       function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -1224,9 +1220,9 @@
           }
           const sIdx = Math.min(5, Math.floor((elapsed / DURATION) * 6));
           sceneLabel.textContent = `المشهد ${sIdx + 1} / 6`;
-          if (narrateOn && sIdx !== lastSpokenScene) {
-            lastSpokenScene = sIdx;
-            speakSceneLine(sIdx);
+          if (narrateOn && lastSpokenScene === -1) {
+            lastSpokenScene = 0;
+            startFullNarration();
           }
           if (elapsed >= DURATION) {
             if (isRecording) {
@@ -1253,9 +1249,8 @@
         ensureAudio();
         if (soundOn) nextBeatTime = elapsed;
         if (narrateOn && lastSpokenScene === -1) {
-          const sIdx = Math.min(5, Math.floor((elapsed / DURATION) * 6));
-          lastSpokenScene = sIdx;
-          speakSceneLine(sIdx);
+          lastSpokenScene = 0;
+          startFullNarration();
         }
       }
 
@@ -1495,7 +1490,7 @@
           safeStorageSet('yemen_ad_gemini_key', inApiKey.value.trim());
           await prepareStudioVoices();
         } else {
-          studioBuffers = [null, null, null, null, null, null];
+          fullStudioBuffer = null;
           statusBox.innerHTML = `✅ تم تشغيل الفيديو السينمائي المتحرك لـ <strong>${adData.brand}</strong>! المس شاشة الفيديو لتشغيل الصوت.`;
         }
         unlockAndStartAudio();
