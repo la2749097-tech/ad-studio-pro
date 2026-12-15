@@ -83,6 +83,8 @@
     }
     textarea { resize: vertical; min-height: 82px; line-height: 1.45; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .two-col > div, .form-grid > div, .panel { min-width: 0; max-width: 100%; }
+    input[type='file'] { font-size: 0.72rem; padding: 7px 6px; overflow: hidden; }
 
     .studio-drawer {
       background: rgba(2, 6, 23, 0.65);
@@ -213,7 +215,7 @@
       box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
     }
     button.secondary-glow {
-      grid-column: span 2;
+      width: 100%;
       background: rgba(255, 255, 255, 0.12);
       border-color: #fde68a;
       color: #fde68a;
@@ -279,6 +281,12 @@
         <button id="btnGenCode" class="ctrl primary">✨ توليد كود اشتراك جديد</button>
         <input id="outGenCode" type="text" readonly placeholder="سيظهر كود الاشتراك هنا..." style="text-align:center;font-weight:900;color:#fde68a;" />
         <button id="btnShareWaCode" class="ctrl">📤 إرسال الكود للعميل عبر واتساب</button>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.2);margin:4px 0;" />
+        <label style="margin:0;">🎙️ مفتاح Gemini للصوت البشري (للمالك):</label>
+        <input id="inApiKey" type="password" placeholder="الصق مفتاح Gemini هنا (AQ.Ab8RN...)" />
+        <label style="margin:0;">🎥 مفتاح Pixabay للفيديوهات الحية:</label>
+        <input id="inPixabayKey" type="text" value="59198738-794a9d647805ed42ccfc174cb" />
+        <button class="ctrl" id="btnSaveKey">💾 حفظ المفاتيح وتجهيز الصوت البشري</button>
       </div>
       <button id="btnCloseOwner" class="ctrl">إغلاق</button>
       <div id="ownerMsg" style="font-size:0.76rem;text-align:center;color:#fde68a;"></div>
@@ -390,16 +398,7 @@
         </div>
       </div>
 
-      <details class="studio-drawer" id="keyDrawer">
-        <summary>🎙️ تفعيل الصوت البشري الحقيقي بدون تأتأة (Gemini Studio Voice)</summary>
-        <div class="drawer-body">
-          <p class="hint-text">للحصول على صوت بشري حقيقي فخم (رجالي أو نسائي) خالٍ من التأتأة ومدمج داخل ملف الفيديو المحمّل، الصق مفتاح Gemini API هنا (يحفظ تلقائياً في جهازك):</p>
-          <input id="inApiKey" type="password" placeholder="مفتاح Gemini للصوت البشري (AQ.Ab8RN...)" />
-          <label style="margin-top:4px;">مفتاح Pixabay للفيديوهات الحية (مفعّل تلقائياً):</label>
-          <input id="inPixabayKey" type="text" value="59198738-794a9d647805ed42ccfc174cb" />
-          <button class="ctrl" id="btnSaveKey">💾 حفظ المفاتيح وتجهيز الصوت البشري</button>
-        </div>
-      </details>
+
 
       <button class="ctrl primary" id="btnApplyAd" style="margin-top:4px;">✨ توليد الفيديو السينمائي المتحرك الآن</button>
     </div>
@@ -767,8 +766,24 @@
         return wav;
       }
 
+      let cachedTtsModel = null;
+      async function discoverTtsModels(apiKey) {
+        const candidates = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const found = (j.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /tts/i.test(m.name || ''))
+              .map(m => m.name.replace(/^models\//, ''));
+            found.forEach(m => { if (!candidates.includes(m)) candidates.unshift(m); });
+          }
+        } catch (e) {}
+        return candidates;
+      }
+
       async function generateGeminiTTSLine(text, voiceName, apiKey) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const models = cachedTtsModel ? [cachedTtsModel] : await discoverTtsModels(apiKey);
         const body = {
           contents: [{ parts: [{ text: `اقرأ هذا النص الإعلاني بصوت إذاعي عربي فصيح واضح وقوي ومؤثر بدون تردد: ${text}` }] }],
           generationConfig: {
@@ -776,18 +791,26 @@
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Orus' } } }
           }
         };
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        if (!res.ok) throw new Error('TTS HTTP ' + res.status);
-        const data = await res.json();
-        const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-        if (!part) throw new Error('No audio data');
-        const wavBuf = pcmToWavBuffer(part.inlineData.data, 24000);
-        const ctxAudio = ensureAudio();
-        return await ctxAudio.decodeAudioData(wavBuf);
+        let lastErr = 'TTS failed';
+        for (const model of models) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
+            const data = await res.json();
+            const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+            if (!part) { lastErr = 'No audio'; continue; }
+            cachedTtsModel = model;
+            const wavBuf = pcmToWavBuffer(part.inlineData.data, 24000);
+            const ctxAudio = ensureAudio();
+            return await ctxAudio.decodeAudioData(wavBuf);
+          } catch (e) { lastErr = e.message || 'Network'; }
+        }
+        throw new Error(lastErr);
       }
 
       async function prepareStudioVoices() {
@@ -1267,8 +1290,8 @@
         const key = (inApiKey.value || '').trim();
         const topic = (inHook.value || inBrand.value || '').trim();
         if (!key) {
-          statusBox.innerHTML = 'افتح قسم <strong>«🎙️ تفعيل الصوت البشري الحقيقي»</strong> والصق مفتاح Gemini ليؤلف لك النص والصوت تلقائياً!';
-          document.getElementById('keyDrawer').open = true;
+          statusBox.innerHTML = 'افتح <strong>«👑 المالك»</strong> وأضف مفتاح Gemini ليؤلف لك النص والصوت تلقائياً!';
+          ownerModal.style.display = 'flex';
           return;
         }
         btnAiWrite.disabled = true;
@@ -1332,8 +1355,8 @@
       async function prepareAiScenes() {
         const key = (inApiKey.value || '').trim();
         if (!key) {
-          statusBox.innerHTML = 'افتح قسم <strong>«🎙️ تفعيل الصوت البشري الحقيقي»</strong> والصق مفتاح Gemini لتوليد المشاهد الواقعية!';
-          document.getElementById('keyDrawer').open = true;
+          statusBox.innerHTML = 'افتح <strong>«👑 المالك»</strong> وأضف مفتاح Gemini لتوليد المشاهد الواقعية!';
+          ownerModal.style.display = 'flex';
           return;
         }
         btnAiScenes.disabled = true;
